@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String                  @id @default(cuid())
+  name                   String
+  email                  String                  @unique
+  passwordHash           String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  leads                  Lead[]
+  targetWebsites         TargetWebsite[]
+  submissionJobs         SubmissionJob[]
+  automationTransactions AutomationTransaction[]
+}
+
+model AutomationTransaction {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  websiteUrl     String
+  resolvedUrl    String
+  targetType     String?
+  status         String
+  errorMessage   String?
+  screenshotPath String?
+  liveSubmit     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([targetType])
+}
+
+model Lead {
+  id             String           @id @default(cuid())
+  fullName       String
+  mobileNumber   String
+  email          String
+  address        String
+  message        String
+  companyName    String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissionJobs SubmissionJob[]
+  results        SubmissionResult[]
+
+  @@index([userId])
+}
+
+model TargetWebsite {
+  id              String             @id @default(cuid())
+  websiteName     String
+  websiteUrl      String
+  contactPageUrl  String
+  status          String             @default("active")
+  notes           String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  userId          String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  results         SubmissionResult[]
+  discoveredTargets DiscoveredSubmissionTarget[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([websiteUrl])
+  @@index([contactPageUrl])
+}
+
+model SubmissionJob {
+  id          String             @id @default(cuid())
+  status      String             @default("Pending")
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leadId      String
+  lead        Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  results     SubmissionResult[]
+
+  @@index([userId])
+  @@index([leadId])
+  @@index([status])
+}
+
+model SubmissionResult {
+  id              String           @id @default(cuid())
+  status          String           @default("Pending")
+  message         String?
+  screenshotPath  String?
+  submittedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  jobId           String
+  job             SubmissionJob    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  leadId          String
+  lead            Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  targetWebsiteId String
+  targetWebsite   TargetWebsite    @relation(fields: [targetWebsiteId], references: [id], onDelete: Cascade)
+  attempts        SubmissionAttempt[]
+
+  @@index([jobId])
+  @@index([leadId])
+  @@index([targetWebsiteId])
+  @@index([status])
+}
+
+model DiscoveredSubmissionTarget {
+  id              String              @id @default(cuid())
+  targetType      String
+  url             String
+  executionOrder  Int
+  confidence      Int                 @default(0)
+  metadata        String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  targetWebsiteId String
+  targetWebsite   TargetWebsite       @relation(fields: [targetWebsiteId], references: [id], onDelete: Cascade)
+  attempts        SubmissionAttempt[]
+
+  @@unique([targetWebsiteId, targetType, url])
+  @@index([targetWebsiteId, executionOrder])
+  @@index([targetType])
+}
+
+model SubmissionAttempt {
+  id                 String                       @id @default(cuid())
+  status             String                       @default("Pending")
+  targetType         String
+  targetUrl          String
+  executionOrder     Int
+  message            String?
+  errorMessage       String?
+  screenshotPath     String?
+  screenshotPaths    String?
+  metadata           String?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  submittedAt        DateTime?
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+  submissionResultId String
+  submissionResult   SubmissionResult             @relation(fields: [submissionResultId], references: [id], onDelete: Cascade)
+  discoveredTargetId String?
+  discoveredTarget   DiscoveredSubmissionTarget?  @relation(fields: [discoveredTargetId], references: [id], onDelete: SetNull)
+  logs               SubmissionAttemptLog[]
+
+  @@index([submissionResultId, executionOrder])
+  @@index([discoveredTargetId])
+  @@index([status])
+  @@index([targetType])
+}
+
+model SubmissionAttemptLog {
+  id        String             @id @default(cuid())
+  level     String             @default("info")
+  message   String
+  details   String?
+  createdAt DateTime           @default(now())
+  attemptId String
+  attempt   SubmissionAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId, createdAt])
+}
+
+model JobLog {
+  id        String   @id @default(cuid())
+  jobId     String
+  level     String   @default("info")
+  message   String
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([jobId])
+  @@index([createdAt])
+}

@@ -1,0 +1,19 @@
+node_modules
+.next
+dist
+coverage
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+public/screenshots/*
+!public/screenshots/.gitkeep
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Temp/Log files
+*.log
+tmp-*.png
+artifact_work/
+outputs/
