@@ -140,8 +140,13 @@ async function safelyFillField(locator: Locator, value: string, passedTagName?: 
 
   await locator.scrollIntoViewIfNeeded().catch(() => undefined);
   await locator.click({ timeout: 2000 }).catch(() => undefined);
-  await locator.fill("", { timeout: 3000 }).catch(() => undefined);
-  await locator.pressSequentially(value, { delay: 45, timeout: 10000 });
+
+  if (tagName === "textarea" || value.length > 80) {
+    await locator.fill(value, { timeout: 5000 });
+  } else {
+    await locator.fill("", { timeout: 3000 }).catch(() => undefined);
+    await locator.pressSequentially(value, { delay: 15, timeout: 10000 });
+  }
   return true;
 }
 

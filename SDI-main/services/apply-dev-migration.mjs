@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+let DatabaseSync;
+try {
+  const sqlite = await import("node:sqlite");
+  DatabaseSync = sqlite.DatabaseSync;
+} catch (e) {
+  // node:sqlite not supported
+}
 
 const root = process.cwd();
 const dbPath = path.join(root, "prisma", "dev.db");
@@ -12,6 +18,16 @@ const migrationPath = path.join(
   migrationName,
   "migration.sql"
 );
+
+if (!DatabaseSync) {
+  console.log("----------------------------------------------------------------------");
+  console.log("NOTICE: 'node:sqlite' (DatabaseSync) is not supported on this Node.js version.");
+  console.log(`Your Node version: ${process.version}`);
+  console.log("Please run the standard Prisma migration command instead:");
+  console.log("  npx prisma migrate dev");
+  console.log("----------------------------------------------------------------------");
+  process.exit(0);
+}
 
 const sql = fs.readFileSync(migrationPath, "utf8");
 const db = new DatabaseSync(dbPath);

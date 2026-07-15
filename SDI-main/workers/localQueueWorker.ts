@@ -153,11 +153,7 @@ async function runWorker() {
   const activePromises = new Set<Promise<void>>();
 
   while (!shuttingDown) {
-    const activeDbCount = await prisma.submissionResult.count({
-      where: { status: { in: ["Discovering", "Running"] }, job: { status: "Running" } }
-    });
-
-    const currentActiveCount = Math.max(activePromises.size, activeDbCount);
+    const currentActiveCount = activePromises.size;
     if (currentActiveCount >= config.worker.concurrency) {
       await delay(500);
       continue;
